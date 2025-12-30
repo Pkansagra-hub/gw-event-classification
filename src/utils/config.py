@@ -64,7 +64,9 @@ def resolve_path(cfg: Dict[str, Any], key: str) -> Path:
     return p if p.is_absolute() else (repo_root / p).resolve()
 
 
-def ensure_dirs(cfg: Dict[str, Any], keys: Optional[list[str]] = None) -> Dict[str, Path]:
+def ensure_dirs(
+    cfg: Dict[str, Any], keys: Optional[list[str]] = None
+) -> Dict[str, Path]:
     """Create directories referenced in config.
 
     Args:
@@ -90,7 +92,7 @@ def ensure_dirs(cfg: Dict[str, Any], keys: Optional[list[str]] = None) -> Dict[s
     ]
 
     created: Dict[str, Path] = {}
-    for k in (keys or default_keys):
+    for k in keys or default_keys:
         try:
             p = resolve_path(cfg, k)
         except KeyError:

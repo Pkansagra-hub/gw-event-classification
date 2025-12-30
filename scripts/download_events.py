@@ -25,10 +25,17 @@ from src.utils.config import ensure_dirs, load_config, resolve_path
 
 
 def parse_args() -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="Download event-centered strain data (stub)")
+    p = argparse.ArgumentParser(
+        description="Download event-centered strain data (stub)"
+    )
     p.add_argument("--config", default="configs/config.yaml")
     p.add_argument("--manifest", default=None, help="Path to event_manifest.csv")
-    p.add_argument("--max-events", type=int, default=None, help="For testing: download only first N")
+    p.add_argument(
+        "--max-events",
+        type=int,
+        default=None,
+        help="For testing: download only first N",
+    )
     return p.parse_args()
 
 
@@ -38,7 +45,9 @@ def main() -> None:
     ensure_dirs(cfg, keys=["raw_data", "manifests"])  # create folders
 
     manifests_dir = resolve_path(cfg, "manifests")
-    manifest_path = Path(args.manifest) if args.manifest else (manifests_dir / "event_manifest.csv")
+    manifest_path = (
+        Path(args.manifest) if args.manifest else (manifests_dir / "event_manifest.csv")
+    )
 
     if not manifest_path.exists():
         raise FileNotFoundError(
