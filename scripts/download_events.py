@@ -21,6 +21,7 @@ import argparse
 from pathlib import Path
 
 from src.data.fetcher import GWDataFetcher
+from src.data.manifest_io import default_event_manifest_path
 from src.utils.config import ensure_dirs, load_config, resolve_path
 
 
@@ -46,7 +47,9 @@ def main() -> None:
 
     manifests_dir = resolve_path(cfg, "manifests")
     manifest_path = (
-        Path(args.manifest) if args.manifest else (manifests_dir / "event_manifest.csv")
+        Path(args.manifest)
+        if args.manifest
+        else default_event_manifest_path(manifests_dir)
     )
 
     if not manifest_path.exists():

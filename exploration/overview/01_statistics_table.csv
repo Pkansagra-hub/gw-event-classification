@@ -1,0 +1,25 @@
+Category,Metric,Value
+Dataset,Total Real Events,201
+Dataset,Total Synthetic Events,145
+Dataset,Noise Segments,50
+Dataset,Training Events (Combined),227
+Dataset,Test Events,119
+Dataset,Total Files,396
+Classes,BBH Events (Training),150
+Classes,NS-present Events (Training),77
+Classes,Class Ratio (BBH:NS),1.95:1
+Classes,Imbalance Factor,33.9% minority
+Masses,m₁ Range (M☉),1.2 - 137.0
+Masses,m₁ Mean (M☉),23.6
+Masses,m₂ Range (M☉),1.0 - 101.0
+Masses,m₂ Mean (M☉),14.5
+Masses,Chirp Mass Range (M☉),1.0 - 101.0
+Masses,Mass Ratio Range,0.04 - 1.00
+SNR,Synthetic SNR Range,8.1 - 29.6
+SNR,Synthetic SNR Mean,18.5
+SNR,Synthetic SNR Std,6.2
+Runs,O1 Events,3
+Runs,O2 Events,8
+Runs,O3a Events,42
+Runs,O3b Events,29
+Runs,O4a Events,119

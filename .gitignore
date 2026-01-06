@@ -5,7 +5,7 @@ __pycache__/
 
 # C extensions
 *.so
-
+/data
 # Distribution / packaging
 .Python
 build/
@@ -111,30 +111,7 @@ dmypy.json
 .pyre/
 
 # Data files (large, should be downloaded separately)
-data/raw/**/*.hdf5
-data/raw/**/*.gwf
-data/noise/*.hdf5
-data/synthetic/**/*.hdf5
-data/synthetic/**/*.npy
-data/spectrograms/matrices/*.npy
-data/spectrograms/images/*.png
-data/features/*.csv
-data/features/*.parquet
-
-# Keep directory structure
-!data/raw/.gitkeep
-!data/raw/O1/.gitkeep
-!data/raw/O2/.gitkeep
-!data/raw/O3/.gitkeep
-!data/raw/O4a/.gitkeep
-!data/noise/.gitkeep
-!data/synthetic/.gitkeep
-!data/synthetic/bbh/.gitkeep
-!data/synthetic/ns_present/.gitkeep
-!data/spectrograms/.gitkeep
-!data/spectrograms/matrices/.gitkeep
-!data/spectrograms/images/.gitkeep
-!data/features/.gitkeep
+data/*
 
 # Model outputs (large)
 outputs/models/**/*.pth
@@ -160,7 +137,6 @@ Thumbs.db
 
 # IDE
 .idea/
-.vscode/
 *.swp
 *.swo
 *~
@@ -170,3 +146,7 @@ Thumbs.db
 *.temp
 .temp/
 tmp/
+outputs/
+
+# Large PDF files
+docs/*.pdf

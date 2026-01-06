@@ -1,0 +1,2205 @@
+openapi: 3.1.0
+info:
+  title: GWOSC API
+  version: 2.0.0
+  description: REST Public Interface to the Gravitational Wave Open Science Center
+    database
+paths:
+  /api/v2/:
+    get:
+      operationId: root_retrieve
+      description: Example links to all API nodes.
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+                  additionalProperties:
+                    type: url
+              examples:
+                ExampleResponse:
+                  value:
+                    Runs:
+                      Runs: http://127.0.0.1:8000/api/v2/runs
+                    Catalogs:
+                      Catalogs: http://127.0.0.1:8000/api/v2/catalogs
+                    Events:
+                      Events: http://127.0.0.1:8000/api/v2/events
+                    Event versions:
+                      Event versions: http://127.0.0.1:8000/api/v2/event-versions
+                    Parameters:
+                      Default parameters: http://127.0.0.1:8000/api/v2/default-parameters
+                    Segments:
+                      Segments for a timeline (e.g. H1_DATA): http://127.0.0.1:8000/api/v2/timelines/H1_DATA/segments
+                    Strain Files:
+                      Strain Files: http://127.0.0.1:8000/api/v2/strain-files
+                  summary: Example Response
+          description: ''
+  /api/v2/catalogs:
+    get:
+      operationId: catalogs_list
+      description: |-
+        Return all event catalogs.
+
+        **Rel URLs:**
+
+        - Follow `detail_url` for a detail view of each catalog.
+        - Follow `events_url` for a list of events on each catalog.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: pagesize
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - catalogs
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCatalogListList'
+          description: ''
+  /api/v2/catalogs/{name}:
+    get:
+      operationId: catalogs_retrieve
+      description: |-
+        Return a specific catalog.
+
+        **Rel URLs:**
+
+        - Follow `events_url` for a list of events on this catalog.
+      parameters:
+      - in: path
+        name: name
+        schema:
+          type: string
+        description: The name of the catalog.
+        required: true
+      tags:
+      - catalogs
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogDetail'
+          description: ''
+  /api/v2/catalogs/{name}/events:
+    get:
+      operationId: catalogs_events_retrieve
+      description: |-
+        Return all events from a given catalog.
+
+        **Query parameters:**
+
+        - `include-default-parameters`: if `true` or empty, include a list with the
+            preferred values for
+            [default parameters](/api/v2/default-parameters).
+        - `pagesize=<int>`: Number of results to return per page.
+
+        **Rel URLs:**
+
+        - Follow `parameters_url` for a list of parameter estimations.
+        - Follow `timelines_url` for a list of timelines and segments.
+      parameters:
+      - in: query
+        name: format
+        schema:
+          type: string
+          enum:
+          - csv
+          - json
+      - in: query
+        name: include-default-parameters
+        schema:
+          type: boolean
+        description: Use `?include-default-parameters` or `?include-default-parameters=true`to
+          include a list of the preferred default parameters for each event.If omitted,
+          defaults to false.
+      - in: path
+        name: name
+        schema:
+          type: string
+        description: The name of the catalog.
+        required: true
+      - in: query
+        name: page
+        schema:
+          type: integer
+          default: 1
+        description: A page number within the paginated result set.
+      - in: query
+        name: pagesize
+        schema:
+          type: integer
+          default: 20
+        description: Number of results to return per page.
+      tags:
+      - catalogs
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/v2/datasets/{name}/strain-files:
+    get:
+      operationId: datasets_strain_files_list
+      description: |-
+        Return strain file list.
+
+        **Query parameters:**
+
+        - `start=<int>`: Initial GPS time of the desired GPS interval.
+        - `stop=<int>`: Final GPS time of the desired GPS interval.
+        - `detector=<str>`: e.g. H1, L1, V1, etc.
+        - `sample-rate=<int>`: 4 or 16 [kHz]
+        - `pagesize=<int>`: Number of results to return per page.
+
+        **Rel URLs:**
+
+        - Download hdf5 file format from `hdf5_url` rel url.
+        - Download gwf file format from `gwf_url` rel url.
+        - Follow `detail_url` for more information of the strain file, including bit sums and strain statistics.
+      parameters:
+      - in: path
+        name: name
+        schema:
+          type: string
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: pagesize
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - datasets
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTileListList'
+          description: ''
+  /api/v2/default-parameters:
+    get:
+      operationId: default_parameters_retrieve
+      description: |-
+        Return the list of parameters on the column headers
+        of any of the [event tables](/eventapi/html/allevents/).
+
+        These parameters are almost always estimated in any analysis
+        and can be used to filter results in the [/event-versions](/api/v2/event-versions) endpoint.
+
+        **Example:**
+
+        Constrain the values for `mass-2-source` to be between 3 and 5 solar masses:
+
+        [/event-versions?min-mass-2-source=3&max-mass-2-source=5](/api/v2/event-versions?min-mass-2-source=3&max-mass-2-source=5)
+      tags:
+      - default-parameters
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+              examples:
+                ExampleResponse:
+                  value:
+                  - mass-1-source
+                  - mass-2-source
+                  - network-matched-filter-snr
+                  - luminosity-distance
+                  - chi-eff
+                  - total-mass-source
+                  - chirp-mass-source
+                  - chirp-mass
+                  - redshift
+                  - far
+                  - p-astro
+                  - final-mass-source
+                  - gps-time
+                  summary: Example Response
+          description: ''
+  /api/v2/event-versions:
+    get:
+      operationId: event_versions_retrieve
+      description: |-
+        Return all event versions
+
+        **Query Parameters**
+
+        - `name-contains=<string>`
+        - `release=<cat1>[,<cat2>]`
+        - `min-<param-name>=<value>`
+        - `max-<param-name>=<value>`
+        - `lastver=<bool>`: if `true` or empty,
+          include only the last version of each event on the list.
+          Defaults to false.
+        - `include-default-parameters`: if `true` or empty, include a list with the
+          preferred values for
+          [default parameters](/api/v2/default-parameters).
+        - `pagesize=<int>`: Number of results to return per page.
+
+        Find the full list of allowed parameter `<param-name>`s in the [/default-parameters/](/api/v2/default-parameters) endpoint.
+
+        **Example:**
+
+        [/event-versions?max-mass-1-source=3](/api/v2/event-versions?max-mass-1-source=3)
+      parameters:
+      - in: query
+        name: format
+        schema:
+          type: string
+          enum:
+          - csv
+          - json
+      tags:
+      - event-versions
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/v2/event-versions/{name}:
+    get:
+      operationId: event_versions_retrieve_2
+      description: |-
+        Return a specific version of an event.
+
+        **Query parameters:**
+
+        - `include-default-parameters`: if `true` or empty, include a list with the
+            preferred values for
+            [default parameters](/api/v2/default-parameters).
+
+        **Rel URLs:**
+
+        - Follow `parameters_url` for a list of parameter estimations.
+        - Follow `timelines_url` for a list of timelines and segments.
+        - Follow `strain_files_url` for a list of strain file links.
+      parameters:
+      - in: query
+        name: include-default-parameters
+        schema:
+          type: boolean
+        description: Use `?include-default-parameters` or `?include-default-parameters=true`to
+          include a list of the preferred default parameters for each event.If omitted,
+          defaults to false.
+      - in: path
+        name: name
+        schema:
+          type: string
+        description: The name of the event in the form `GWYYMMDD` or one of its aliases
+          like `GWYYMMDD_HHMMSS`, etc. To specify a version use `GWYYMMDD-v{N}`, to
+          specify a catalog use `GWYYMMDD@{catalog}`.If no version of catalog is provided
+          it will return the latest version available.
+        required: true
+      tags:
+      - event-versions
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventVersionDetail'
+          description: ''
+  /api/v2/event-versions/{name}/dataset:
+    get:
+      operationId: event_versions_dataset_retrieve
+      description: Return the dataset for a given event version.
+      parameters:
+      - in: path
+        name: name
+        schema:
+          type: string
+        description: The name of the event in the form `GWYYMMDD` or one of its aliases
+          like `GWYYMMDD_HHMMSS`, etc. To specify a version use `GWYYMMDD-v{N}`, to
+          specify a catalog use `GWYYMMDD@{catalog}`.If no version of catalog is provided
+          it will return the latest version available.
+        required: true
+      tags:
+      - event-versions
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TileDataset'
+          description: ''
+  /api/v2/event-versions/{name}/default-parameters:
+    get:
+      operationId: event_versions_default_parameters_list
+      description: Return the default parameters for an event version.
+      parameters:
+      - in: path
+        name: name
+        schema:
+          type: string
+        description: The name of the event in the form `GWYYMMDD` or one of its aliases
+          like `GWYYMMDD_HHMMSS`, etc. To specify a version use `GWYYMMDD-v{N}`, to
+          specify a catalog use `GWYYMMDD@{catalog}`.If no version of catalog is provided
+          it will return the latest version available.
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: pagesize
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - event-versions
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedParameterList'
+          description: ''
+  /api/v2/event-versions/{name}/parameters:
+    get:
+      operationId: event_versions_parameters_list
+      description: |-
+        Return the full list of all parameter estimations
+        from all pipelines for an event version.
+      parameters:
+      - in: path
+        name: name
+        schema:
+          type: string
+        description: The name of the event in the form `GWYYMMDD` or one of its aliases
+          like `GWYYMMDD_HHMMSS`, etc. To specify a version use `GWYYMMDD-v{N}`, to
+          specify a catalog use `GWYYMMDD@{catalog}`.If no version of catalog is provided
+          it will return the latest version available.
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: pagesize
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - event-versions
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedParameterSetList'
+          description: ''
+  /api/v2/event-versions/{name}/strain-files:
+    get:
+      operationId: event_versions_strain_files_list
+      description: |-
+        Return strain-file early releases for a specific event version.
+
+        **Query parameters:**
+
+        - `detector=<str>`: e.g. H1, L1, V1, etc.
+        - `sample-rate=<int>`: 4 or 16 [kHz]
+        - `duration=<int>`: 32 or 4096 [s]
+        - `file-format=<str>`: One of {`hdf5`, `gwf`, `txt`}
+
+        **Rel URLs:**
+
+        - Download the corresponding file from the `download_url` field.
+      parameters:
+      - in: path
+        name: name
+        schema:
+          type: string
+        description: The name of the event in the form `GWYYMMDD` or one of its aliases
+          like `GWYYMMDD_HHMMSS`, etc. To specify a version use `GWYYMMDD-v{N}`, to
+          specify a catalog use `GWYYMMDD@{catalog}`.If no version of catalog is provided
+          it will return the latest version available.
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: pagesize
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - event-versions
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedERTileListList'
+          description: ''
+  /api/v2/event-versions/{name}/timelines:
+    get:
+      operationId: event_versions_timelines_list
+      description: |-
+        Return the timelines for a given event version.
+
+        **Rel URLs:**
+
+        - Follow `segments_url` on each timeline for the segment list.
+      parameters:
+      - in: path
+        name: name
+        schema:
+          type: string
+        description: The name of the event in the form `GWYYMMDD` or one of its aliases
+          like `GWYYMMDD_HHMMSS`, etc. To specify a version use `GWYYMMDD-v{N}`, to
+          specify a catalog use `GWYYMMDD@{catalog}`.If no version of catalog is provided
+          it will return the latest version available.
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: pagesize
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: timeline_name
+        schema:
+          type: string
+        description: The name of the timeline, e.g. H1_DATA.
+        required: true
+      tags:
+      - event-versions
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTimelineList'
+          description: ''
+  /api/v2/event-versions/{name}/timelines/{timeline_name}:
+    get:
+      operationId: event_versions_timelines_retrieve
+      description: |-
+        Return a specific timeline for a given event version.
+
+        **Rel URLs:**
+
+        - Follow `segments_url` for the segment list.
+      parameters:
+      - in: path
+        name: name
+        schema:
+          type: string
+        description: The name of the event in the form `GWYYMMDD` or one of its aliases
+          like `GWYYMMDD_HHMMSS`, etc. To specify a version use `GWYYMMDD-v{N}`, to
+          specify a catalog use `GWYYMMDD@{catalog}`.If no version of catalog is provided
+          it will return the latest version available.
+        required: true
+      - in: path
+        name: timeline_name
+        schema:
+          type: string
+        description: The name of the timeline, e.g. H1_DATA.
+        required: true
+      tags:
+      - event-versions
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Timeline'
+          description: ''
+  /api/v2/event-versions/{name}/timelines/{timeline_name}/segments:
+    get:
+      operationId: event_versions_timelines_segments_list
+      description: |-
+        Return the segments for a given timeline for an event version.
+
+        **Query parameters**:
+
+        - `start=<int>`: Initial GPS time of the desired GPS interval.
+        - `stop=<int>`: Final GPS time of the desired GPS interval.
+        - `compact`: Return a list of segment [start, stop] list.
+        - `pagesize=<int>`: Number of results to return per page.
+      parameters:
+      - in: path
+        name: name
+        schema:
+          type: string
+        description: The name of the event in the form `GWYYMMDD` or one of its aliases
+          like `GWYYMMDD_HHMMSS`, etc. To specify a version use `GWYYMMDD-v{N}`, to
+          specify a catalog use `GWYYMMDD@{catalog}`.If no version of catalog is provided
+          it will return the latest version available.
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: pagesize
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: timeline_name
+        schema:
+          type: string
+        required: true
+      tags:
+      - event-versions
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/v2/events:
+    get:
+      operationId: events_list
+      description: |-
+        Return all past public events.
+
+        Each event may have more than one version in the `versions` key.
+        Each version correspond to a different parameter estimation analysis
+        and typically belong to different catalogs.
+
+        **Rel URLs:**
+
+        - Follow `detail_url` inside each version for a detail view of the event version and its parameters.
+        - Follow `strain_files_url` for a list of strain files.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: pagesize
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - events
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedEventListList'
+          description: ''
+  /api/v2/events/{name}:
+    get:
+      operationId: events_retrieve
+      description: |-
+        Return a specific event.
+
+        Each event may have more than one version in the `versions` key.
+        Each version correspond to a different parameter estimation analysis
+        and typically belong to different catalogs.
+
+        **Rel URLs:**
+
+        - Follow `detail_url` inside each version for a detail view of the event version and its parameters.
+      parameters:
+      - in: path
+        name: name
+        schema:
+          type: string
+        description: The name (or alias) of the event.
+        required: true
+      tags:
+      - events
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventDetail'
+          description: ''
+  /api/v2/events/{name}/strain-files:
+    get:
+      operationId: events_strain_files_list
+      description: |-
+        Return strain file list.
+
+        **Query parameters:**
+
+        - `start=<int>`: Initial GPS time of the desired GPS interval.
+        - `stop=<int>`: Final GPS time of the desired GPS interval.
+        - `detector=<str>`: e.g. H1, L1, V1, etc.
+        - `sample-rate=<int>`: 4 or 16 [kHz]
+        - `pagesize=<int>`: Number of results to return per page.
+
+        **Rel URLs:**
+
+        - Download hdf5 file format from `hdf5_url` rel url.
+        - Download gwf file format from `gwf_url` rel url.
+        - Follow `detail_url` for more information of the strain file, including bit sums and strain statistics.
+      parameters:
+      - in: path
+        name: name
+        schema:
+          type: string
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: pagesize
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - events
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTileListList'
+          description: ''
+  /api/v2/runs:
+    get:
+      operationId: runs_list
+      description: |-
+        Return past science and observation runs.
+
+        **Rel URLs:**
+
+        - Follow `detail_url` for datasets, events and timelines.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: pagesize
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - runs
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedRunListList'
+          description: ''
+  /api/v2/runs/{name}:
+    get:
+      operationId: runs_retrieve
+      description: |-
+        Return a specific past observation run.
+
+        **Rel URLs:**
+
+        - Follow `datasets_url` for a list of datasets.
+        - Follow `events_url` for a list of events discovered on each run.
+        - Follow `timelines_url` for a list of timelines and their segment list.
+        - Follow `strain_files_url` for a list of strain files.
+      parameters:
+      - in: path
+        name: name
+        schema:
+          type: string
+        description: The name of the run, e.g. O1.
+        required: true
+      tags:
+      - runs
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunDetail'
+          description: ''
+  /api/v2/runs/{name}/datasets:
+    get:
+      operationId: runs_datasets_list
+      description: Return datasets for a given run.
+      parameters:
+      - in: path
+        name: name
+        schema:
+          type: string
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: pagesize
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - runs
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTileDatasetList'
+          description: ''
+  /api/v2/runs/{name}/events:
+    get:
+      operationId: runs_events_list
+      description: |-
+        Return all events from a given run.
+
+        Each event may have more than one version in the `versions` key.
+        Each version correspond to a different parameter estimation analysis
+        and typically belong to different catalogs.
+
+        **Rel URLs:**
+
+        - Follow `detail_url` inside each version for a detail view of the event version and its parameters.
+      parameters:
+      - in: path
+        name: name
+        schema:
+          type: string
+        description: The name of the run, e.g. O1.
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: pagesize
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - runs
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedEventListList'
+          description: ''
+  /api/v2/runs/{name}/strain-files:
+    get:
+      operationId: runs_strain_files_list
+      description: |-
+        Return strain file list.
+
+        **Query parameters:**
+
+        - `start=<int>`: Initial GPS time of the desired GPS interval.
+        - `stop=<int>`: Final GPS time of the desired GPS interval.
+        - `detector=<str>`: e.g. H1, L1, V1, etc.
+        - `sample-rate=<int>`: 4 or 16 [kHz]
+        - `pagesize=<int>`: Number of results to return per page.
+
+        **Rel URLs:**
+
+        - Download hdf5 file format from `hdf5_url` rel url.
+        - Download gwf file format from `gwf_url` rel url.
+        - Follow `detail_url` for more information of the strain file, including bit sums and strain statistics.
+      parameters:
+      - in: path
+        name: name
+        schema:
+          type: string
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: pagesize
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - runs
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTileListList'
+          description: ''
+  /api/v2/runs/{name}/timelines:
+    get:
+      operationId: runs_timelines_list
+      description: |-
+        Return the timelines for a given run.
+
+        **Rel URLs:**
+
+        - Follow `segments_url` on each timeline for the segment list.
+      parameters:
+      - in: path
+        name: name
+        schema:
+          type: string
+        description: The name of the run, e.g. O1.
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: pagesize
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: timeline_name
+        schema:
+          type: string
+        description: The name of the timeline, e.g. H1_DATA.
+        required: true
+      tags:
+      - runs
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTimelineList'
+          description: ''
+  /api/v2/runs/{name}/timelines/{timeline_name}:
+    get:
+      operationId: runs_timelines_retrieve
+      description: |-
+        Return a specific timeline for a given run.
+
+        **Rel URLs:**
+
+        - Follow `segments_url` for the segment list.
+      parameters:
+      - in: path
+        name: name
+        schema:
+          type: string
+        description: The name of the run, e.g. O1.
+        required: true
+      - in: path
+        name: timeline_name
+        schema:
+          type: string
+        description: The name of the timeline, e.g. H1_DATA.
+        required: true
+      tags:
+      - runs
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Timeline'
+          description: ''
+  /api/v2/runs/{name}/timelines/{timeline_name}/segments:
+    get:
+      operationId: runs_timelines_segments_list
+      description: |-
+        Return the segments for a given timeline for a run.
+
+        **Query parameters**:
+
+        - `start=<int>`: Initial GPS time of the desired GPS interval.
+        - `stop=<int>`: Final GPS time of the desired GPS interval.
+        - `compact`: Return a list of segment [start, stop] list.
+        - `pagesize=<int>`: Number of results to return per page.
+      parameters:
+      - in: path
+        name: name
+        schema:
+          type: string
+        description: The name of the run, e.g. O1.
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: pagesize
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: timeline_name
+        schema:
+          type: string
+        description: The name of the timeline, e.g. H1_DATA.
+        required: true
+      tags:
+      - runs
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/v2/schema:
+    get:
+      operationId: schema_retrieve
+      description: |-
+        OpenApi3 schema for this API. Format can be selected via content negotiation.
+
+        - YAML: application/vnd.oai.openapi
+        - JSON: application/vnd.oai.openapi+json
+      parameters:
+      - in: query
+        name: format
+        schema:
+          type: string
+          enum:
+          - json
+          - yaml
+      - in: query
+        name: lang
+        schema:
+          type: string
+          enum:
+          - af
+          - ar
+          - ar-dz
+          - ast
+          - az
+          - be
+          - bg
+          - bn
+          - br
+          - bs
+          - ca
+          - ckb
+          - cs
+          - cy
+          - da
+          - de
+          - dsb
+          - el
+          - en
+          - en-au
+          - en-gb
+          - eo
+          - es
+          - es-ar
+          - es-co
+          - es-mx
+          - es-ni
+          - es-ve
+          - et
+          - eu
+          - fa
+          - fi
+          - fr
+          - fy
+          - ga
+          - gd
+          - gl
+          - he
+          - hi
+          - hr
+          - hsb
+          - hu
+          - hy
+          - ia
+          - id
+          - ig
+          - io
+          - is
+          - it
+          - ja
+          - ka
+          - kab
+          - kk
+          - km
+          - kn
+          - ko
+          - ky
+          - lb
+          - lt
+          - lv
+          - mk
+          - ml
+          - mn
+          - mr
+          - ms
+          - my
+          - nb
+          - ne
+          - nl
+          - nn
+          - os
+          - pa
+          - pl
+          - pt
+          - pt-br
+          - ro
+          - ru
+          - sk
+          - sl
+          - sq
+          - sr
+          - sr-latn
+          - sv
+          - sw
+          - ta
+          - te
+          - tg
+          - th
+          - tk
+          - tr
+          - tt
+          - udm
+          - uk
+          - ur
+          - uz
+          - vi
+          - zh-hans
+          - zh-hant
+      tags:
+      - schema
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/vnd.oai.openapi:
+              schema:
+                type: object
+                additionalProperties: {}
+            application/yaml:
+              schema:
+                type: object
+                additionalProperties: {}
+            application/vnd.oai.openapi+json:
+              schema:
+                type: object
+                additionalProperties: {}
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v2/strain-files:
+    get:
+      operationId: strain_files_list
+      description: |-
+        Return strain file list.
+
+        **Query parameters:**
+
+        - `start=<int>`: Initial GPS time of the desired GPS interval.
+        - `stop=<int>`: Final GPS time of the desired GPS interval.
+        - `detector=<str>`: e.g. H1, L1, V1, etc.
+        - `sample-rate=<int>`: 4 or 16 [kHz]
+        - `pagesize=<int>`: Number of results to return per page.
+
+        **Rel URLs:**
+
+        - Download hdf5 file format from `hdf5_url` rel url.
+        - Download gwf file format from `gwf_url` rel url.
+        - Follow `detail_url` for more information of the strain file, including bit sums and strain statistics.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: pagesize
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - strain-files
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTileListList'
+          description: ''
+  /api/v2/strain-files/{detector}-{gps_time}-{sample_rate}kHz:
+    get:
+      operationId: strain_files___kHz_retrieve
+      description: |-
+        Return strain file detail.
+
+        - Strain statistics, like max, min, std-dev, etc
+        - Bit sums
+        - Download links
+        - Other useful statistics
+      parameters:
+      - in: path
+        name: detector
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: gps_time
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: sample_rate
+        schema:
+          type: integer
+        required: true
+      tags:
+      - strain-files
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TileDetail'
+          description: ''
+  /api/v2/timelines/{timeline_name}/segments:
+    get:
+      operationId: timelines_segments_list
+      description: |-
+        Return the segments for a given timeline across all runs.
+
+        **Query parameters**:
+
+        - `start=<int>`: Initial GPS time of the desired GPS interval.
+        - `stop=<int>`: Final GPS time of the desired GPS interval.
+        - `compact`: Return a list of segment [start, stop] list.
+        - `pagesize=<int>`: Number of results to return per page.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: pagesize
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: timeline_name
+        schema:
+          type: string
+        required: true
+      tags:
+      - timelines
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+components:
+  schemas:
+    Bitmask:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        bit:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        mask_type:
+          $ref: '#/components/schemas/MaskTypeEnum'
+      required:
+      - bit
+      - mask_type
+      - name
+    CatalogDetail:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        doi:
+          type: string
+          format: uri
+          description: Digital Object Identifier of the publication.Leave blank if
+            there is none.
+          maxLength: 200
+        events_url:
+          type: string
+          format: uri
+          readOnly: true
+      required:
+      - description
+      - events_url
+      - name
+    CatalogList:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        doi:
+          type: string
+          format: uri
+          description: Digital Object Identifier of the publication.Leave blank if
+            there is none.
+          maxLength: 200
+        detail_url:
+          type: string
+          format: uri
+          readOnly: true
+        events_url:
+          type: string
+          format: uri
+          readOnly: true
+      required:
+      - description
+      - detail_url
+      - events_url
+      - name
+    ERTileList:
+      type: object
+      properties:
+        gps_start:
+          type: integer
+        detector:
+          type: string
+        sample_rate_kHz:
+          type: integer
+        duration:
+          type: integer
+        file_format:
+          type: string
+        download_url:
+          type: string
+          format: uri
+      required:
+      - detector
+      - download_url
+      - duration
+      - file_format
+      - gps_start
+      - sample_rate_kHz
+    EventDetail:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 64
+        grace_id:
+          type: string
+          title: GraceDB ID
+          description: The GraceDB Superevent ID
+          maxLength: 64
+        run:
+          type: string
+        gcn_notice:
+          type: string
+          format: uri
+        gcn_circular:
+          type: string
+          format: uri
+        aliases:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        versions:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventVersionInEvent'
+          readOnly: true
+      required:
+      - aliases
+      - gcn_circular
+      - gcn_notice
+      - name
+      - run
+      - versions
+    EventList:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 64
+        strain_files_url:
+          type: string
+          format: uri
+          readOnly: true
+        detail_url:
+          type: string
+          format: uri
+          readOnly: true
+        aliases:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        versions:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventVersionInEvent'
+          readOnly: true
+      required:
+      - aliases
+      - detail_url
+      - name
+      - strain_files_url
+      - versions
+    EventVersionDetail:
+      type: object
+      properties:
+        name:
+          type: string
+          readOnly: true
+        gps:
+          type: number
+          format: double
+          title: GPS time
+        version:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        catalog:
+          type: string
+          readOnly: true
+        run:
+          type: string
+          readOnly: true
+        grace_id:
+          type: string
+        aliases:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        gcn_notice:
+          type: string
+          format: uri
+        gcn_circular:
+          type: string
+          format: uri
+        doi:
+          type: string
+          format: uri
+          description: The Digital Object Identifier of the publication for this version.Leave
+            blank if none.
+          maxLength: 255
+        detectors:
+          type: array
+          items:
+            type: string
+            description: Two-char name e.g. H1, L1, ...
+          readOnly: true
+        parameters_url:
+          type: string
+          format: uri
+          readOnly: true
+        timelines_url:
+          type: string
+          format: uri
+          readOnly: true
+        strain_files_url:
+          type: string
+          format: uri
+          readOnly: true
+      required:
+      - aliases
+      - catalog
+      - detectors
+      - gcn_circular
+      - gcn_notice
+      - gps
+      - grace_id
+      - name
+      - parameters_url
+      - run
+      - strain_files_url
+      - timelines_url
+      - version
+    EventVersionInEvent:
+      type: object
+      properties:
+        version:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        catalog:
+          type: string
+          title: Short name
+          description: The name of the catalog.
+          readOnly: true
+        detail_url:
+          type: string
+          format: uri
+          readOnly: true
+      required:
+      - catalog
+      - detail_url
+      - version
+    MaskTypeEnum:
+      enum:
+      - DQ
+      - INJ
+      type: string
+      description: |-
+        * `DQ` - DQ
+        * `INJ` - INJ
+    PELink:
+      type: object
+      properties:
+        url:
+          type: string
+          maxLength: 255
+        label:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+    PaginatedCatalogListList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogList'
+    PaginatedERTileListList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ERTileList'
+    PaginatedEventListList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventList'
+    PaginatedParameterList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Parameter'
+    PaginatedParameterSetList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ParameterSet'
+    PaginatedRunListList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/RunList'
+    PaginatedTileDatasetList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/TileDataset'
+    PaginatedTileListList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/TileList'
+    PaginatedTimelineList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Timeline'
+    Parameter:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        unit:
+          type: string
+          maxLength: 64
+        description:
+          type: string
+        best:
+          type:
+          - number
+          - 'null'
+          format: double
+        upper_error:
+          type: number
+          format: double
+        lower_error:
+          type: number
+          format: double
+        is_upper_limit:
+          type: boolean
+        is_lower_limit:
+          type: boolean
+        decimal_places:
+          type: integer
+      required:
+      - decimal_places
+      - is_lower_limit
+      - is_upper_limit
+      - lower_error
+      - name
+      - upper_error
+    ParameterSet:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+        date_added:
+          type: string
+          format: date
+        data_url:
+          type: string
+        pipeline:
+          type: string
+          maxLength: 255
+        pipeline_type:
+          type: string
+          maxLength: 255
+        waveform_family:
+          type: string
+          maxLength: 255
+        is_preferred:
+          type: boolean
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/PELink'
+          readOnly: true
+        parameters:
+          type: array
+          items:
+            $ref: '#/components/schemas/Parameter'
+      required:
+      - data_url
+      - date_added
+      - is_preferred
+      - links
+      - name
+      - parameters
+    RunDetail:
+      type: object
+      properties:
+        name:
+          type: string
+          description: The name of the run
+          maxLength: 64
+        gps_start:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        gps_end:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        doi:
+          type: string
+          format: uri
+          description: The Digital Object Identifier of the publication for this run.Leave
+            blank if none.
+          maxLength: 200
+        detectors:
+          type: array
+          items:
+            type: string
+            description: Two-char name e.g. H1, L1, ...
+          readOnly: true
+        events_url:
+          type: string
+          format: uri
+          readOnly: true
+        datasets_url:
+          type: string
+          format: uri
+          readOnly: true
+        timelines_url:
+          type: string
+          format: uri
+          readOnly: true
+        strain_files_url:
+          type: string
+          format: uri
+          readOnly: true
+      required:
+      - datasets_url
+      - detectors
+      - events_url
+      - gps_end
+      - gps_start
+      - name
+      - strain_files_url
+      - timelines_url
+    RunList:
+      type: object
+      properties:
+        name:
+          type: string
+          description: The name of the run
+          maxLength: 64
+        gps_start:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        gps_end:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        detectors:
+          type: array
+          items:
+            type: string
+            description: Two-char name e.g. H1, L1, ...
+          readOnly: true
+        detail_url:
+          type: string
+          format: uri
+          readOnly: true
+      required:
+      - detail_url
+      - detectors
+      - gps_end
+      - gps_start
+      - name
+    TileBitSum:
+      type: object
+      properties:
+        bit:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          description: The MaskBit (+32 for Imask)
+        sum:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+      required:
+      - bit
+    TileDataset:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        frame_type:
+          type: string
+          description: Frame type suitable for datafind
+          maxLength: 255
+        npoints:
+          type: integer
+        duration:
+          type:
+          - integer
+          - 'null'
+          maximum: 2147483647
+          minimum: -2147483648
+          description: Number of seconds
+        npoints_QI:
+          type: integer
+        data_quality_bits:
+          type: integer
+        injection_bits:
+          type: integer
+        gps_start:
+          type: integer
+        gps_end:
+          type: integer
+        detectors:
+          type: array
+          items:
+            type: string
+            description: Two-char name e.g. H1, L1, ...
+          readOnly: true
+        strain_files_url:
+          type: string
+          format: uri
+          readOnly: true
+        bitmask:
+          type: array
+          items:
+            $ref: '#/components/schemas/Bitmask'
+      required:
+      - bitmask
+      - data_quality_bits
+      - detectors
+      - gps_end
+      - gps_start
+      - injection_bits
+      - name
+      - npoints
+      - npoints_QI
+      - strain_files_url
+    TileDetail:
+      type: object
+      properties:
+        gps_start:
+          type: integer
+        utc_start:
+          type: string
+        detector:
+          type: string
+        sample_rate_kHz:
+          type: integer
+        filesize_bytes:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          description: File size in bytes
+        hdf5_url:
+          type: string
+          format: uri
+          readOnly: true
+        gwf_url:
+          type: string
+          format: uri
+          readOnly: true
+        dutycycle_percent:
+          type: number
+          format: double
+        nans_fraction:
+          type: number
+          format: double
+          description: Proportion of nans in time series
+        min_strain:
+          type: number
+          format: double
+          description: Minimum value of h(t) strain
+        max_strain:
+          type: number
+          format: double
+          description: Maximum value of h(t) strain
+        mean_strain:
+          type: number
+          format: double
+          description: Mean value of h(t) strain
+        stdev_strain:
+          type: number
+          format: double
+          description: Std-dev of h(t) strain
+        blrms1:
+          type: number
+          format: double
+          description: The Band-limited ADS RMS in the 100-200 Hz
+        blrms2:
+          type: number
+          format: double
+          description: The Band-limited ASD RMS in the 200-1000 Hz
+        bns_range:
+          type: number
+          format: double
+          description: The BNS range in Mpc
+        bitsums:
+          type: array
+          items:
+            $ref: '#/components/schemas/TileBitSum'
+      required:
+      - bitsums
+      - detector
+      - dutycycle_percent
+      - filesize_bytes
+      - gps_start
+      - gwf_url
+      - hdf5_url
+      - max_strain
+      - mean_strain
+      - min_strain
+      - nans_fraction
+      - sample_rate_kHz
+      - stdev_strain
+      - utc_start
+    TileList:
+      type: object
+      properties:
+        gps_start:
+          type: integer
+        utc_start:
+          type: string
+        detector:
+          type: string
+        sample_rate_kHz:
+          type: integer
+        hdf5_url:
+          type: string
+          format: uri
+          readOnly: true
+        gwf_url:
+          type: string
+          format: uri
+          readOnly: true
+        detail_url:
+          type: string
+          format: uri
+          readOnly: true
+      required:
+      - detail_url
+      - detector
+      - gps_start
+      - gwf_url
+      - hdf5_url
+      - sample_rate_kHz
+      - utc_start
+    Timeline:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        start:
+          type: number
+          format: float
+          readOnly: true
+        end:
+          type: number
+          format: float
+          readOnly: true
+        segments_url:
+          type: string
+          format: uri
+          readOnly: true
+      required:
+      - description
+      - end
+      - name
+      - segments_url
+      - start
+  securitySchemes:
+    basicAuth:
+      type: http
+      scheme: basic
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid

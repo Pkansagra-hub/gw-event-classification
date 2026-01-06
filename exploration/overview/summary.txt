@@ -1,0 +1,39 @@
+======================================================================
+GW EVENT CLASSIFICATION - DATASET SUMMARY
+======================================================================
+Generated: 2025-12-30 18:56:12
+
+DATASET COMPOSITION
+----------------------------------------
+Real Events: 201
+  - BBH: 159
+  - NS-present: 9
+Synthetic Events: 145
+  - BBH: 75
+  - BNS: 35
+  - NSBH: 35
+Noise Segments: 50
+
+BINARY CLASSIFICATION
+----------------------------------------
+Total BBH: 234
+Total NS-present: 79
+Imbalance Ratio: 2.96:1
+
+STORAGE
+----------------------------------------
+Total Files: 391
+Total Size: 6.27 GB
+  - Real Events: 196 files, 0.18 GB
+  - Synthetic Events: 145 files, 0.07 GB
+  - Noise Segments: 50 files, 6.02 GB
+
+DATA SPECIFICATIONS
+----------------------------------------
+Sample Rate: 4096 Hz
+Segment Duration: 32 seconds
+Samples per Segment: 131,072
+Frequency Band: 30-400 Hz
+Detector: LIGO Livingston (L1)
+
+======================================================================

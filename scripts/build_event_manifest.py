@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 
+from src.data.manifest_io import default_event_manifest_path
 from src.utils.config import ensure_dirs, load_config, resolve_path
 
 
@@ -37,7 +38,7 @@ def main() -> None:
     ensure_dirs(cfg, keys=["manifests"])  # ensure manifests exists
 
     manifests_dir = resolve_path(cfg, "manifests")
-    out_path = manifests_dir / "event_manifest.csv"
+    out_path = default_event_manifest_path(manifests_dir)
 
     if out_path.exists():
         print(f"Manifest already exists: {out_path}")
@@ -45,7 +46,7 @@ def main() -> None:
         return
 
     print("Manifest generation is not implemented yet.")
-    print("Next: implement GWOSC/GWTC query and write event_manifest.csv here:")
+    print("Next: implement GWOSC/GWTC query and write the event manifest here:")
     print(f"  {out_path}")
 
 
